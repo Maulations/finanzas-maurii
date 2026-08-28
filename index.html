@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Finanzas Maurii</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--text:#111827;--muted:#6b7280;--primary:#2563eb;--green:#16a34a;--red:#dc2626;--line:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#111827;color:white;padding:20px 18px 18px;border-radius:0 0 24px 24px;position:sticky;top:0;z-index:5}
+header h1{font-size:22px;margin:0 0 4px} header p{margin:0;color:#cbd5e1;font-size:13px}
+main{max-width:720px;margin:auto;padding:16px 14px 90px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;box-shadow:0 2px 8px #00000008}
+.kpi{font-size:22px;font-weight:800;margin-top:5px}.label{font-size:12px;color:var(--muted)}.green{color:var(--green)}.red{color:var(--red)}
+nav{display:flex;gap:7px;overflow:auto;margin:4px 0 14px}.tab{border:0;background:#e5e7eb;padding:9px 12px;border-radius:999px;font-weight:700;white-space:nowrap}.tab.active{background:#111827;color:white}
+button{border:0;border-radius:12px;padding:12px 14px;font-weight:750;cursor:pointer}.primary{background:var(--primary);color:white}.secondary{background:#eef2ff;color:#1e40af}.danger{background:#fee2e2;color:#991b1b}
+form{display:grid;gap:10px}label{font-size:12px;font-weight:700;color:#374151}input,select{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:12px;background:white;font-size:15px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.actions{display:flex;gap:8px}.actions button{flex:1}.hidden{display:none!important}
+.item{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.item:last-child{border-bottom:0}.desc{font-weight:700}.meta{font-size:12px;color:var(--muted);margin-top:3px}.amt{font-weight:800;white-space:nowrap}
+.progress{height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-top:8px}.progress i{display:block;height:100%;background:var(--primary)}
+.chat{height:320px;overflow:auto;background:#f9fafb;border:1px solid var(--line);border-radius:16px;padding:10px}.bubble{max-width:88%;padding:10px 12px;border-radius:14px;margin:7px 0;font-size:14px}.me{margin-left:auto;background:#dbeafe}.bot{background:white;border:1px solid var(--line)}
+.fab{position:fixed;right:18px;bottom:18px;border-radius:50%;width:58px;height:58px;font-size:27px;background:#2563eb;color:white;box-shadow:0 8px 25px #0003}
+small{color:var(--muted)}h2{font-size:18px;margin:4px 0 12px}
+</style>
+</head>
+<body>
+<header><h1>💰 Finanzas Maurii</h1><p>Personal + familiar · tus datos quedan guardados en este dispositivo</p></header>
+<main>
+<nav id="nav"></nav>
+<section id="app"></section>
+</main>
+<button class="fab" onclick="showAdd()">＋</button>
+
+<script>
+const KEY='finanzas_v1_data';
+const cats=['Sueldo','Trabajo extra','Comida','Supermercado','Transporte','Vivienda','Servicios','Teléfono','Internet','Suscripciones','Gimnasio','Salud','Ropa','Ocio','Tecnología','Educación','Deudas','Ahorro','Otros'];
+const defaultData={mov:[],goals:[],rec:[]};
+let data=JSON.parse(localStorage.getItem(KEY)||'null')||defaultData;
+let page='inicio';
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function money(n){return new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0}).format(Number(n)||0)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function nav(){document.getElementById('nav').innerHTML=[['inicio','Inicio'],['mov','Movimientos'],['objetivos','Objetivos'],['recurrentes','Recurrentes'],['bot','🤖 Bot']].map(x=>`<button class="tab ${page===x[0]?'active':''}" onclick="go('${x[0]}')">${x[1]}</button>`).join('')}
+function go(p){page=p;nav();render()}
+function monthMov(){let d=new Date();return data.mov.filter(x=>{let q=new Date(x.fecha);return q.getMonth()===d.getMonth()&&q.getFullYear()===d.getFullYear()})}
+function totals(arr){let ing=arr.filter(x=>x.tipo==='Ingreso').reduce((a,x)=>a+ +x.importe,0);let eg=arr.filter(x=>x.tipo==='Egreso').reduce((a,x)=>a+ +x.importe,0);return {ing,eg,sal:ing-eg}}
+function render(){let a=document.getElementById('app'); if(page==='inicio')a.innerHTML=home(); if(page==='mov')a.innerHTML=movimientos(); if(page==='objetivos')a.innerHTML=objetivos(); if(page==='recurrentes')a.innerHTML=recurrentes(); if(page==='bot')a.innerHTML=bot(); nav()}
+function home(){
+ let m=monthMov(), p=totals(m.filter(x=>x.ambito==='Personal')), f=totals(m.filter(x=>x.ambito==='Familiar')), c=totals(m.filter(x=>x.ambito==='Compartido'));
+ let catsum={};m.filter(x=>x.tipo==='Egreso').forEach(x=>catsum[x.categoria]=(catsum[x.categoria]||0)+ +x.importe);
+ let top=Object.entries(catsum).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ return `<h2>Este mes</h2><div class="grid">
+ <div class="card"><div class="label">Ingresos personales</div><div class="kpi green">${money(p.ing)}</div></div>
+ <div class="card"><div class="label">Egresos personales</div><div class="kpi red">${money(p.eg)}</div></div>
+ <div class="card"><div class="label">Saldo personal</div><div class="kpi">${money(p.sal)}</div></div>
+ <div class="card"><div class="label">Saldo familiar</div><div class="kpi">${money(f.sal)}</div></div></div>
+ <div class="card" style="margin-top:10px"><div class="label">Familiar</div><div class="row"><div><b>Ingresos</b><br>${money(f.ing)}</div><div><b>Egresos</b><br>${money(f.eg)}</div></div><hr><div class="label">Compartido gastado</div><b>${money(c.eg)}</b></div>
+ <div class="card" style="margin-top:10px"><h2>Top gastos del mes</h2>${top.length?top.map(x=>`<div class="item"><span>${esc(x[0])}</span><b>${money(x[1])}</b></div>`).join(''):'<small>Todavía no hay gastos cargados.</small>'}</div>
+ <div class="card" style="margin-top:10px"><h2>Últimos movimientos</h2>${m.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,5).map(item).join('')||'<small>Usá el botón ＋ para cargar tu primer movimiento.</small>'}</div>`
+}
+function item(x){return `<div class="item"><div><div class="desc">${esc(x.descripcion||x.categoria)}</div><div class="meta">${esc(x.ambito)} · ${esc(x.categoria)} · ${esc(x.medio)} · ${x.fecha}</div></div><div class="amt ${x.tipo==='Ingreso'?'green':'red'}">${x.tipo==='Ingreso'?'+':'−'}${money(x.importe)}</div></div>`}
+function movimientos(){return `<div class="card"><h2>Movimientos</h2><div class="actions"><button class="primary" onclick="showAdd()">＋ Nuevo movimiento</button><button class="secondary" onclick="exportData()">Exportar</button></div></div><div class="card" style="margin-top:10px">${data.mov.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(item).join('')||'<small>No hay movimientos todavía.</small>'}</div>`}
+function showAdd(){let app=document.getElementById('app');app.innerHTML=`<div class="card"><h2>＋ Nuevo movimiento</h2><form onsubmit="addMov(event)">
+<label>Tipo<select name="tipo"><option>Ingreso</option><option>Egreso</option></select></label>
+<label>Ámbito<select name="ambito"><option>Personal</option><option>Familiar</option><option>Compartido</option></select></label>
+<div class="row"><label>Importe<input name="importe" type="number" min="0" step="0.01" required inputmode="decimal" placeholder="250000"></label><label>Fecha<input name="fecha" type="date" value="${new Date().toISOString().slice(0,10)}" required></label></div>
+<label>Descripción<input name="descripcion" placeholder="Ej: supermercado"></label>
+<label>Categoría<select name="categoria">${cats.map(x=>`<option>${x}</option>`).join('')}</select></label>
+<div class="row"><label>Medio<select name="medio"><option>Efectivo</option><option>Débito</option><option>Crédito</option><option>Transferencia</option><option>MP/QR</option><option>Otro</option></select></label><label>Fijo / Variable<select name="fv"><option>Variable</option><option>Fijo</option></select></label></div>
+<label>Observaciones<input name="obs"></label><button class="primary">Guardar movimiento</button><button type="button" class="secondary" onclick="go('mov')">Cancelar</button></form></div>`}
+function addMov(e){e.preventDefault();let f=new FormData(e.target);data.mov.push(Object.fromEntries(f));save();go('mov')}
+function objetivos(){return `<div class="card"><h2>🎯 Objetivos de ahorro</h2><form onsubmit="addGoal(event)"><div class="row"><input name="nombre" placeholder="Ej: PC nueva" required><input name="meta" type="number" placeholder="Meta $" required></div><div class="row"><input name="ahorrado" type="number" placeholder="Ahorrado $" value="0"><input name="fecha" type="date"></div><button class="primary">Agregar objetivo</button></form></div><div class="card" style="margin-top:10px">${data.goals.map((g,i)=>{let pct=Math.min(100,(g.ahorrado/g.meta)*100||0);return `<div style="padding:8px 0 18px"><div class="item"><b>${esc(g.nombre)}</b><span>${money(g.ahorrado)} / ${money(g.meta)}</span></div><div class="progress"><i style="width:${pct}%"></i></div><small>${pct.toFixed(0)}% · falta ${money(Math.max(0,g.meta-g.ahorrado))}</small></div>`}).join('')||'<small>No hay objetivos todavía.</small>'}</div>`}
+function addGoal(e){e.preventDefault();let f=new FormData(e.target);data.goals.push({nombre:f.get('nombre'),meta:+f.get('meta'),ahorrado:+f.get('ahorrado'),fecha:f.get('fecha')});save();render()}
+function recurrentes(){return `<div class="card"><h2>🔄 Gastos recurrentes</h2><form onsubmit="addRec(event)"><input name="nombre" placeholder="Ej: Internet" required><div class="row"><input name="importe" type="number" placeholder="Importe $" required><input name="dia" type="number" min="1" max="31" placeholder="Día"></div><div class="row"><select name="ambito"><option>Personal</option><option>Familiar</option><option>Compartido</option></select><select name="activo"><option>Sí</option><option>No</option></select></div><button class="primary">Agregar gasto</button></form></div><div class="card" style="margin-top:10px">${data.rec.map(r=>`<div class="item"><div><b>${esc(r.nombre)}</b><div class="meta">${r.ambito} · día ${r.dia||'—'} · ${r.activo}</div></div><b>${money(r.importe)}</b></div>`).join('')||'<small>No hay gastos recurrentes.</small>'}</div>`}
+function addRec(e){e.preventDefault();let f=new FormData(e.target);data.rec.push(Object.fromEntries(f));save();render()}
+function bot(){return `<div class="card"><h2>🤖 Bot financiero</h2><small>Probá: “gasté 18500 en supermercado con débito” o “cobré 250000 de sueldo”.</small><div class="chat" id="chat"><div class="bubble bot">Hola 👋 Soy tu bot financiero V1. Escribime un movimiento en lenguaje natural.</div></div><form onsubmit="ask(event)" style="margin-top:10px"><input id="msg" placeholder="Ej: gasté 12000 en comida"><button class="primary">Enviar</button></form></div>`}
+function ask(e){e.preventDefault();let el=document.getElementById('msg'),t=el.value.trim();if(!t)return;let chat=document.getElementById('chat');chat.innerHTML+=`<div class="bubble me">${esc(t)}</div>`;let low=t.toLowerCase();let tipo=/cobr|ingres|recib|gan[eé]|sueldo/.test(low)?'Ingreso':'Egreso';let importe=(low.match(/(?:\$|\b)(\d{1,3}(?:[.\s]\d{3})*(?:,\d+)?|\d+(?:[.,]\d+)?)/)||[])[1];if(importe)importe=importe.replace(/\s/g,'').replace(/\./g,'').replace(',','.');let categoria=cats.find(c=>low.includes(c.toLowerCase()))|| (tipo==='Ingreso'?'Sueldo':'Otros');let medio=['débito','debito','crédito','credito','transferencia','efectivo','mercado pago','mp','qr'].find(x=>low.includes(x))||'Otro';let ambito=/familia|familiar|casa|hogar/.test(low)?'Familiar':'Personal';if(importe){data.mov.push({tipo,ambito,importe:+importe,fecha:new Date().toISOString().slice(0,10),descripcion:t,categoria,medio, fv:'Variable',obs:''});save();chat.innerHTML+=`<div class="bubble bot">✅ Registré <b>${tipo}</b> de <b>${money(importe)}</b> · ${categoria} · ${ambito} · ${medio}.</div>`}else chat.innerHTML+=`<div class="bubble bot">No pude detectar el importe. Probá, por ejemplo: “gasté $18.500 en supermercado con débito”.</div>`;el.value='';chat.scrollTop=chat.scrollHeight}
+function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='finanzas-backup.json';a.click()}
+render();
+</script>
+</body>
+</html>
